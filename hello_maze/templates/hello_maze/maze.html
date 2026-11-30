@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабіринт</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+            display: grid;
+            place-items: center;
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: system-ui, sans-serif;
+        }
+        main {
+            width: min(100%, 780px);
+            padding: 28px;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            background: white;
+            box-shadow: 0 16px 40px #0f172a12;
+        }
+        h1 { margin: 0 0 6px; font-size: 28px; }
+        .hint { margin: 0 0 22px; color: #64748b; }
+        .maze-wrap { max-width: 100%; overflow: auto; border-radius: 8px; }
+        canvas { display: block; max-width: 100%; height: auto; }
+        form { margin-top: 20px; }
+        button {
+            padding: 11px 18px;
+            border: 0;
+            border-radius: 9px;
+            background: #2563eb;
+            color: white;
+            font: inherit;
+            font-weight: 650;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        #message { min-height: 24px; margin: 16px 0 0; font-weight: 600; }
+    </style>
+</head>
+<body>
+<main>
+<h1>Лабіринт</h1>
+<p class="hint">Натисни кнопку, щоб знайти шлях від старту до виходу.</p>
+<div class="maze-wrap">
+<canvas id="mazeCanvas"></canvas>
+</div>
+<form method="get" action="{% url 'hello_maze_solve' %}">
+    <input type="hidden" name="grid" value="{{ grid_json }}">
+    <button type="submit">Знайти вихід</button>
+</form>
+<p id="message" aria-live="polite">{{ message }}</p>
+{{ grid|json_script:"maze-data" }}
+<script>
+const maze = JSON.parse(document.getElementById('maze-data').textContent);
+const size = 50;
+const canvas = document.getElementById('mazeCanvas');
+const rows = maze.length;
+const cols = rows ? maze[0].length : 0;
+canvas.width = cols * size;
+canvas.height = rows * size;
+const ctx = canvas.getContext('2d');
+
+function drawMaze() {
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            const cell = maze[row][col];
+            ctx.fillStyle = cell === "█" ? "#222" :
+                cell === "S" ? "#f87171" :
+                cell === "E" ? "#4ade80" :
+                cell === "◉" ? "#93c5fd" : "white";
+            ctx.fillRect(col * size, row * size, size, size);
+            ctx.strokeStyle = "#999";
+            ctx.strokeRect(col * size, row * size, size, size);
+            if (cell === "S" || cell === "E") {
+                ctx.fillStyle = "#111";
+                ctx.font = "bold 20px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(cell, col * size + size / 2, row * size + size / 2);
+            }
+        }
+    }
+}
+
+drawMaze();
+{% if solved %}
+history.replaceState(null, "", "{{ new_maze_url }}");
+{% endif %}
+</script>
+</main>
+</body>
+</html>
